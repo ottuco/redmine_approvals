@@ -101,7 +101,7 @@ Needs Redmine 6.1 or newer. No extra gems.
 1. Put the plugin in `plugins/approvals` in the Redmine directory (the folder name must be `approvals`), owned by the user Redmine runs as:
 
        cd /path/to/redmine/plugins
-       git clone --branch v0.7.0 https://github.com/ottuco/redmine_approvals.git approvals
+       git clone --branch v1.0.0 https://github.com/ottuco/redmine_approvals.git approvals
 
    or download the release zip from the [Releases](https://github.com/ottuco/redmine_approvals/releases) page and unpack it as `plugins/approvals`.
 2. Create the tables (as that user, in the Redmine directory):
@@ -109,7 +109,7 @@ Needs Redmine 6.1 or newer. No extra gems.
        RAILS_ENV=production bundle exec rake redmine:plugins:migrate NAME=approvals
 
 3. Restart Redmine. The plugin's assets are built at the first start, which takes a few seconds longer.
-4. Check Administration > Plugins lists "Approvals 0.7.0".
+4. Check Administration > Plugins lists "Approvals 1.0.0".
 
 Nothing changes for users until the module is enabled on a project.
 
@@ -149,6 +149,7 @@ Everything runs in Docker; nothing is installed on the host. The scripts downloa
     bin/test 7.0        # Redmine 7.0
     bin/test 6.1 TEST=integration/approval_lock_test.rb
     bin/test 6.1 SERVER=1   # serve Redmine's fixtures with the plugin on http://localhost:3000 (admin / admin)
+    bin/test 6.1 SERVER=1 SEED=e2e   # the same plus the demo data below: sign in as sara, omar, lina... to try it by hand
 
 251 integration tests through the real routes; the only fake is the Mattermost HTTP endpoint. A full run (no `TEST=`) ends with a production boot check: the app must boot with `RAILS_ENV=production` (eager load), the patches must be in and the job must load (`BOOT=1` runs just that check).
 

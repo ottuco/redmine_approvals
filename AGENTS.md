@@ -15,7 +15,7 @@ All in Docker against a stock Redmine release; nothing is installed on the host.
 
 - `bin/test 6.1` and `bin/test 7.0`: integration tests plus a production boot check. `TEST=integration/<file>.rb` runs one file.
 - `bin/e2e 6.1` (and `7.0`): browser tests. `KEEP=1` leaves the demo app on http://127.0.0.1:3002.
-- `bin/test 6.1 SERVER=1`: Redmine's fixtures with the plugin on http://localhost:3000 (admin / admin).
+- `bin/test 6.1 SERVER=1`: Redmine's fixtures with the plugin on http://localhost:3000 (admin / admin). Add `SEED=e2e` for the demo people and projects (password in `test/e2e_seed.rb`), to try a change by hand.
 
 ## Rules
 

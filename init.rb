@@ -6,7 +6,7 @@ Redmine::Plugin.register :approvals do
   url 'https://github.com/ottuco/redmine_approvals'
   author_url 'https://ottu.com'
   description 'Ticket approvals: inline approve/reject, status locks, notifications.'
-  version '0.7.0'
+  version '1.0.0'
   requires_redmine version_or_higher: '6.1.0'
   settings default: { 'mattermost_url' => '', 'mattermost_token_file' => '' }, partial: 'settings/approvals'
 

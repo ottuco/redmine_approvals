@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
-# Demo data for the Playwright end-to-end tests (e2e/) and the KEEP=1 demo app.
+# Demo data for the Playwright end-to-end tests (e2e/) and for trying the plugin by hand
+# (bin/test 6.1 SERVER=1 SEED=e2e).
 # Fictional people and a throwaway SQLite DB only: the password below exists nowhere else.
 #
 #   bin/rails runner "$(cat plugins/approvals/test/e2e_seed.rb)"
@@ -52,7 +53,6 @@ module ApprovalsE2eSeed
       approved_status_id: nil,
       approval_mode: 'parallel'
     )
-    legacy_ticket(payments, trackers.first, users, statuses[:new])
 
     # E2E_THEME: run the tests with a site's own theme (it must be installed in public/themes)
     theme = ENV['E2E_THEME'].to_s
@@ -142,30 +142,6 @@ module ApprovalsE2eSeed
       member.role_ids = [role.id]
     else
       Member.create!(project: project, user: user, role_ids: [role.id])
-    end
-  end
-
-  # Scene 1 of the video: an approval the old way, as plain notes and reassignments.
-  def legacy_ticket(project, tracker, users, status)
-    subject = 'Payment provider fee update'
-    return if Issue.exists?(project_id: project.id, subject: subject)
-
-    issue = Issue.create!(project: project, tracker: tracker, author: users[:sara], status: status,
-                          priority: IssuePriority.default || IssuePriority.first, subject: subject,
-                          description: 'The provider changes its card fees on the 1st. Please approve the new fee table.')
-    steps = [
-      [users[:sara], 'Omar, please approve and assign to Lina', users[:omar]],
-      [users[:omar], 'approved', users[:lina]],
-      [users[:sara], 'Lina please approve', users[:lina]]
-    ]
-    steps.each_with_index do |(author, note, assignee), i|
-      issue.reload
-      issue.clear_journal # init_journal reuses the one of the last save
-      journal = issue.init_journal(author, note)
-      journal.notify = false
-      issue.assigned_to = assignee
-      issue.save!
-      Journal.where(id: journal.id).update_all(created_on: (steps.size - i).days.ago)
     end
   end
 end
