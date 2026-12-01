@@ -138,7 +138,7 @@ Move the old folder outside `plugins/` (a leftover folder there would be loaded 
 
 1. Disable the "Approvals" module on every project. The panel and the locks go away at once; data stays.
 2. Drop the tables (every round and project setting is lost): the migrate command from Install with `VERSION=0`.
-3. Delete the settings row: `bundle exec rails runner "Setting.where(name: 'plugin_approvals').delete_all"`, and the token file.
+3. Delete the settings row: `RAILS_ENV=production bundle exec rails runner "Setting.where(name: 'plugin_approvals').delete_all"`, and the token file.
 4. Remove `plugins/approvals` and restart straight away (the running app still has the plugin loaded and its tables are gone).
 
 ## Development
@@ -162,6 +162,7 @@ Playwright tests of the real screens, one spec per journey; they create their ow
 
 `bin/e2e` serves the app with the demo data (`test/e2e_seed.rb`, loaded by `bin/test SERVER=1 SEED=e2e`) on a Docker network, runs `e2e/tests/*.spec.ts` in the Playwright image and exits with its exit code. Report: `e2e/playwright-report/index.html`; traces and screenshots of failures in `e2e/test-results`. `KEEP=1` leaves the seeded app running at http://127.0.0.1:3002 (stop it with `docker rm -f redmine-approvals-e2e-keep`).
 
+The seed refuses to run unless it is in development on SQLite with `E2E_SEED=1` (set only by `bin/test SEED=e2e`), so it cannot touch a real database. Demo data (fictional): project "Payments Demo" (Approvals on, one at a time, default approvers Omar and Lina, locked Deploy and Closed), project "Engineering Demo" (same, all at once), project "Internal Tools" (module off). Everyone signs in with the test password `demo-pass-123`:
 
 | Login | Person | Role in Payments Demo |
 |---|---|---|

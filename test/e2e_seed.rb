@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Demo data for the Playwright end-to-end tests (e2e/) and the explainer video tour.
+# Demo data for the Playwright end-to-end tests (e2e/) and the KEEP=1 demo app.
 # Fictional people and a throwaway SQLite DB only: the password below exists nowhere else.
 #
 #   bin/rails runner "$(cat plugins/approvals/test/e2e_seed.rb)"
@@ -54,7 +54,9 @@ module ApprovalsE2eSeed
     )
     legacy_ticket(payments, trackers.first, users, statuses[:new])
 
-    Setting.ui_theme = 'opale-kn' if Redmine::Themes.theme('opale-kn')
+    # E2E_THEME: run the tests with a site's own theme (it must be installed in public/themes)
+    theme = ENV['E2E_THEME'].to_s
+    Setting.ui_theme = theme if theme.present? && Redmine::Themes.theme(theme)
     puts "e2e seed ok: #{User.where(login: users.keys.map(&:to_s)).count} users, projects #{payments.identifier}, #{engineering.identifier}"
   end
 
