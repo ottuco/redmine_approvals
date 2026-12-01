@@ -1,0 +1,13 @@
+<%# Inline "Remove approver" box, opened by the x on a chip. Locals: issue, round. %>
+<% pending = round.approvers.select { |a| a.state == 'pending' } %>
+<%= form_tag remove_issue_approvals_path(issue), remote: true, class: 'approval-box', hidden: true, data: { action: 'remove' } do %>
+  <div class="approval-row">
+    <label for="approval_remove_id"><%= l(:label_approvals_remove) %></label>
+    <%= select_tag 'person_id', options_for_select(pending.map { |a| [Approvals::Flow.name_of(a.user), a.user_id] }),
+                   id: 'approval_remove_id' %>
+  </div>
+  <div class="approval-row">
+    <button type="submit" class="approval-btn approval-btn-no"><%= l(:label_approvals_confirm_remove) %></button>
+    <span class="approval-hint"><%= l(:text_approvals_remove) %></span>
+  </div>
+<% end %>

@@ -1,0 +1,13 @@
+<fieldset class="box tabular">
+  <legend><%= l(:label_approvals_mattermost) %></legend>
+  <p>
+    <%= label_tag 'settings_mattermost_url', l(:field_approvals_mattermost_url) %>
+    <%= text_field_tag 'settings[mattermost_url]', @settings['mattermost_url'], size: 50, placeholder: 'https://mattermost.example.com' %>
+    <em class="info"><%= l(:text_approvals_mattermost_url) %></em>
+  </p>
+  <p>
+    <%= label_tag 'settings_mattermost_token_file', l(:field_approvals_mattermost_token_file) %>
+    <%= text_field_tag 'settings[mattermost_token_file]', @settings['mattermost_token_file'], size: 50, placeholder: '/etc/redmine/mattermost-bot-token' %>
+    <em class="info"><%= l(:text_approvals_mattermost_token_file) %></em>
+  </p>
+</fieldset>

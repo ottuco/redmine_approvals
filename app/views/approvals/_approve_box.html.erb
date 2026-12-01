@@ -1,0 +1,45 @@
+<%# Inline approve box. Locals: issue, flow, round, row (the viewer's pending row). %>
+<%
+  others = round.approvers.select { |a| a.state == 'pending' && a != row && a.user }
+  newcomers = flow.newcomers(round)
+%>
+<%= form_tag approve_issue_approvals_path(issue), remote: true, class: 'approval-box', hidden: true, data: { action: 'approve' } do %>
+  <% if round.parallel? %>
+    <%# All at once: everyone pending is asked already, so there is no "Next approver". The final
+        approval can still add one more person. %>
+    <% if others.empty? && newcomers.any? %>
+      <div class="approval-row">
+        <label for="approval_next_id"><%= l(:label_approvals_add_approver) %></label>
+        <%= select_tag 'next_id', options_from_collection_for_select(newcomers, :id, :name),
+                       include_blank: l(:label_approvals_nobody), id: 'approval_next_id' %>
+      </div>
+    <% end %>
+  <% else %>
+    <%
+      groups = []
+      groups << [l(:label_approvals_next_pending), others.map { |a| [a.user.name, a.user_id] }] if others.any?
+      groups << [l(:label_approvals_next_new), newcomers.map { |u| [u.name, u.id] }] if newcomers.any?
+    %>
+    <div class="approval-row">
+      <label for="approval_next_id"><%= l(:label_approvals_next) %></label>
+      <%= select_tag 'next_id', grouped_options_for_select(groups, others.first&.user_id),
+                     include_blank: l(:label_approvals_nobody), id: 'approval_next_id' %>
+    </div>
+  <% end %>
+  <%# "Assign to" belongs to the final approval only: drawn when nobody else is pending; the script hides it
+      while a next approver is chosen, and the server ignores it unless this approval completes the round. %>
+  <% if others.empty? %>
+    <div class="approval-row" data-approval-assign>
+      <label for="approval_assign_to_id"><%= l(:label_approvals_assign_to) %></label>
+      <%= select_tag 'assign_to_id', options_from_collection_for_select(issue.assignable_users, :id, :name, issue.assigned_to_id),
+                     include_blank: true, id: 'approval_assign_to_id' %>
+    </div>
+  <% end %>
+  <div class="approval-row">
+    <label for="approval_note"><%= l(:label_approvals_note) %></label>
+    <%= text_area_tag 'note', nil, rows: 2, id: 'approval_note' %>
+  </div>
+  <div class="approval-row">
+    <button type="submit" class="approval-btn approval-btn-ok"><%= l(:label_approvals_approve) %></button>
+  </div>
+<% end %>

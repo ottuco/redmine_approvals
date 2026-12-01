@@ -1,0 +1,12 @@
+<%
+  query = Approvals::MyApprovals.query(name: l('my.blocks.approvals_waiting'))
+  query.column_names = settings[:columns].presence || Approvals::MyApprovals::COLUMNS
+  query.sort_criteria = settings[:sort].presence || [%w[updated_on desc]]
+%>
+<%# Without the permission the filter does not exist and would be dropped: show nothing, not every open issue. %>
+<% if query.available_filters.key?('approval_waiting_on') %>
+  <%= render partial: 'my/blocks/issues', locals: { query: query, issues: query.issues(limit: 10), block: block } %>
+<% else %>
+  <h3><%= query.name %></h3>
+  <p class="nodata"><%= l(:label_no_data) %></p>
+<% end %>

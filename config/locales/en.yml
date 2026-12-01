@@ -1,0 +1,107 @@
+en:
+  project_module_approvals: Approvals
+  permission_view_approvals: View approvals
+  permission_request_approvals: Request approvals
+  permission_manage_approvals: Manage approvals
+  label_approvals: Approvals
+  label_approvals_default_on: Needs approval on by default
+  label_approvals_default_approvers: Default approvers
+  label_approvals_locked_statuses: Locked statuses
+  label_approvals_approved_status: On full approval, move to
+  label_approvals_mode: Approval order
+  label_approvals_mode_sequential: One at a time (in list order)
+  label_approvals_mode_parallel: All at once (everyone is asked together)
+  label_approvals_title: Approval
+  label_approvals_mine: My approvals
+  label_approvals_needed: Needs approval
+  label_approvals_approvers: Approvers
+  label_approvals_ask: Ask for approval
+  label_approvals_mattermost: Mattermost direct messages
+  field_approvals_mattermost_url: Mattermost address
+  text_approvals_mattermost_url: "The server the bot is on, for example https://mattermost.example.com. Must be https. Empty: no direct messages (email still goes out)."
+  field_approvals_mattermost_token_file: Token file
+  text_approvals_mattermost_token_file: "Full path of a file on this server that holds only the bot access token, readable by the user Redmine runs as. The token is never stored in the database. Empty or missing file: no direct messages."
+  label_approvals_send: Request approval
+  label_approvals_add: "+ add"
+  label_approvals_remove: Remove
+  label_approvals_approve: Approve
+  label_approvals_reject: Reject
+  label_approvals_swap: Swap approver
+  label_approvals_cancel: Cancel
+  label_approvals_approved: Approved
+  label_approvals_cancelled: Cancelled
+  label_approvals_rejected: Rejected
+  field_approval_waiting_on: Waiting for approval from
+  label_approvals_waiting_on: "Waiting on %{name}"
+  label_approvals_rejected_by: "Rejected by %{name}"
+  label_approvals_count: "%{done} of %{total}"
+  label_approvals_round: "round %{number}"
+  label_approvals_requester: requester
+  label_approvals_you: you
+  label_approvals_removed_user: "(removed user)"
+  label_approvals_locked: "%{statuses} unlock when approved"
+  text_approvals_locks_until: "Locks %{statuses} until approved"
+  text_approvals_auto: "If you are in the list, you approve automatically."
+  error_approvals_not_allowed: You are not allowed to request approval here
+  error_approvals_already_pending: An approval is already waiting
+  error_approvals_closed: A new approval can't be requested now
+  error_approvals_no_approvers: Pick at least one approver
+  journal_approvals_requested: "Approval requested from %{names}"
+  journal_approvals_approved: "Approved by %{name} (%{done} of %{total})"
+  journal_approvals_rejected: "Rejected by %{name}: %{reason}"
+  journal_approvals_swapped: "Swapped %{old} → %{new}"
+  journal_approvals_cancelled: Approval cancelled
+  journal_approvals_added: "Added %{name} as approver"
+  journal_approvals_reordered: "Order changed: %{names}"
+  journal_approvals_requester: "Approved by %{name} as requester (%{done} of %{total})"
+  error_approvals_none: There is no approval to act on
+  error_approvals_not_waiting: This approval is not waiting for anyone now
+  error_approvals_already_approved: Already approved
+  error_approvals_not_approver: Only an approver who has not decided yet can do this
+  error_approvals_reason_required: Reason required
+  error_approvals_bad_person: That person can't be an approver here
+  error_approvals_stale: Someone else changed this ticket at the same moment. Please try again
+  error_approvals_in_round: That person is already an approver
+  error_approvals_swap_pending: Only an approver who has not decided yet can be replaced
+  label_approvals_ask_again: Ask again
+  label_approvals_next: Next approver
+  label_approvals_add_approver: Add approver
+  label_approvals_next_pending: Waiting
+  label_approvals_next_new: Add as approver
+  label_approvals_assign_to: Assign to
+  label_approvals_note: Note
+  label_approvals_reason: Reason
+  label_approvals_confirm_reject: Confirm reject
+  label_approvals_swap_out: Replace
+  label_approvals_swap_in: With
+  label_approvals_confirm_swap: Swap
+  label_approvals_confirm_add: Add
+  label_approvals_reorder: Change order
+  label_approvals_confirm_reorder: Save order
+  text_approvals_reorder: Drag the people still waiting. The first one is asked next.
+  text_approvals_order_hint: Drag, or use the left and right arrow keys, to change the order
+  error_approvals_order_changed: The approvers changed meanwhile. Check the list and save again.
+  label_approvals_confirm_cancel: Cancel the approval
+  label_approvals_nobody: "(nobody)"
+  text_approvals_reason_needed: The requester is told why. A reason is required.
+  text_approvals_cancel: Whoever is waited on now is told. Ask again later if needed.
+  label_approvals_confirm_remove: Confirm remove
+  label_approvals_remove_named: "Remove %{name}"
+  text_approvals_remove: The approval goes on with the others. If this person is waited on now, they are told.
+  journal_approvals_removed: "Removed %{name} as approver"
+  error_approvals_remove_pending: Only an approver who has not decided yet can be removed
+  error_approvals_last_waiting: Someone must still be waiting. Cancel the approval instead.
+  text_approvals_switch_cancel: Untick to cancel the approval that is waiting.
+  text_approvals_ask_again: Same people, editable. Everyone approves again.
+  error_approvals_project_closed: Approvals cannot change while the project is closed or archived
+  error_approvals_locked: "Needs approval first: waiting on %{name}"
+  journal_approvals_status_kept: "Approved; status not changed: workflow does not allow it"
+  mail_approvals_needed: "Approval needed: %{subject}"
+  mail_approvals_approved: "Approved: %{subject}"
+  mail_approvals_rejected: "Rejected: %{subject}"
+  mail_approvals_removed: "No longer needs your approval: %{subject}"
+  mail_approvals_cancelled: "Approval cancelled: %{subject}"
+  text_approvals_mail_by: "By %{name}"
+  my:
+    blocks:
+      approvals_waiting: Waiting for my approval

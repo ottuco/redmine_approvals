@@ -1,0 +1,45 @@
+<%# "Needs approval" on the ticket form. New: on or off with the approvers. Edit: ticked while a round
+    waits (untick cancels it, requester or manager only), or off when a round may be asked for. %>
+<% project = issue.project %>
+<% if project&.module_enabled?(:approvals) %>
+  <%# The wrapper stays even when empty: update.js.erb redraws it after a panel action. %>
+  <div id="approval-switch" class="approval-switch">
+  <%
+    flow = local_assigns[:flow] || Approvals::Flow.new(issue, User.current)
+    round = issue.new_record? ? nil : issue.approval_round
+    can_cancel = flow.can_cancel?(round)
+    can_ask = flow.can_ask?(round)
+  %>
+  <% if can_cancel || can_ask %>
+    <%
+      setting = ApprovalProjectSetting.for(project) || ApprovalProjectSetting.new
+      fallback = can_cancel || (issue.new_record? && setting.default_on)
+      switch = issue.approval_switch # nil: nothing asked, or the posted switch is stale
+      on = switch.nil? ? fallback : switch == '1'
+      options = flow.candidates
+      picked = issue.approval_approver_ids.nil? ? setting.default_approver_ids : flow.pick(issue.approval_approver_ids).map(&:id)
+      selected = picked.filter_map { |id| options.detect { |u| u.id == id } }
+      locked = setting.locked_statuses.map(&:name)
+    %>
+      <p>
+        <label for="approval_requested"><%= l(:label_approvals_needed) %></label>
+        <%= hidden_field_tag 'issue[approval_seen]', Approvals::Flow.seen(round), id: nil %>
+        <%= hidden_field_tag 'issue[approval_requested]', '0', id: nil %>
+        <%= check_box_tag 'issue[approval_requested]', '1', on, id: 'approval_requested' %>
+        <% if can_cancel %>
+          <em class="info"><%= l(:text_approvals_switch_cancel) %></em>
+        <% elsif locked.any? %>
+          <em class="info"><%= l(:text_approvals_locks_until, statuses: locked.join(', ')) %></em>
+        <% end %>
+      </p>
+      <% if can_ask %>
+        <p id="approval-switch-fields" <%= 'hidden' unless on %>>
+          <label><%= l(:label_approvals_approvers) %></label>
+          <%= render partial: 'approvals/picker',
+                     locals: { name: 'issue[approval_approver_ids][]', selected: selected, options: options } %>
+          <em class="info"><%= l(:text_approvals_auto) %></em>
+        </p>
+      <% end %>
+  <% end %>
+  </div>
+<% end %>

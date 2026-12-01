@@ -1,0 +1,27 @@
+<%# One chip per approver of a round; replaced people are left out. Locals: round, removable (an x on
+    the people still waiting, which opens the "Remove approver" box). %>
+<% waiting = round.waiting_rows %>
+<% removable = local_assigns[:removable] %>
+<div class="approval-people">
+  <% round.approvers.reject { |a| a.state == 'replaced' }.each do |row| %>
+    <%
+      kind = case row.state
+             when 'approved' then 'ok'
+             when 'rejected' then 'no'
+             else waiting.include?(row) ? 'wait' : 'pend'
+             end
+      icon = { 'ok' => 'checked', 'no' => 'close', 'wait' => 'hourglass' }[kind]
+    %>
+    <span class="approval-chip approval-<%= kind %>"<% if row.decided_at %> title="<%= format_time(row.decided_at) %>"<% end %>>
+      <span class="approval-dot"><%= sprite_icon(icon, size: 12) if icon %></span>
+      <%= Approvals::Flow.name_of(row.user) %>
+      <% if row.user_id == round.requester_id %><small><%= l(:label_approvals_requester) %></small><% end %>
+      <% if row.user_id == User.current.id %><small><%= l(:label_approvals_you) %></small><% end %>
+      <% if removable && row.state == 'pending' %>
+        <% label = l(:label_approvals_remove_named, name: Approvals::Flow.name_of(row.user)) %>
+        <button type="button" class="approval-chip-remove" data-approval-open="remove" data-person="<%= row.user_id %>"
+                title="<%= label %>" aria-label="<%= label %>"><%= sprite_icon('close', size: 12) %></button>
+      <% end %>
+    </span>
+  <% end %>
+</div>

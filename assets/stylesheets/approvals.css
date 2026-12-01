@@ -1,0 +1,56 @@
+/* Approvals: panel under the ticket details and the new-ticket switch. */
+.approval-panel { clear: both; margin: 12px 0 4px; padding: 10px 12px; border: 1px solid #d9dee5; border-radius: 8px; background: #fff; }
+.approval-panel[hidden] { display: none; }
+.approval-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.approval-count { margin-left: auto; color: #6b7380; font-size: 12px; }
+.approval-pill { font-size: 11px; padding: 1px 8px; border-radius: 10px; background: #eef0f2; color: #4a5260; }
+.approval-pill-wait { background: #fff4d6; color: #8a6100; }
+.approval-pill-ok { background: #e3f4ea; color: #1d6b3d; }
+.approval-pill-no { background: #fbe7e5; color: #b3261e; }
+.approval-muted, .approval-hint, .approval-lock { color: #6b7380; font-size: 12px; }
+.approval-lock { margin-top: 8px; display: flex; align-items: center; gap: 4px; }
+.approval-error { margin-bottom: 8px; padding: 6px 8px; border-left: 3px solid #b3261e; border-radius: 4px; background: #fdf3f2; color: #b3261e; font-size: 12px; }
+.approval-reason { margin-bottom: 8px; padding: 6px 8px; border-left: 3px solid #b3261e; border-radius: 4px; background: #fdf3f2; font-size: 12px; white-space: pre-wrap; }
+
+.approval-people { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.approval-chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px 3px 4px; border: 1px solid #e3e6ea; border-radius: 14px; background: #fafbfc; font-size: 12px; }
+.approval-chip small { color: #6b7380; }
+.approval-dot { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: #b8bec7; color: #fff; }
+.approval-dot svg { fill: none; stroke: currentColor; }
+.approval-ok .approval-dot { background: #2e9e5b; }
+.approval-wait .approval-dot { background: #d99a00; }
+.approval-no .approval-dot { background: #b3261e; }
+.approval-wait { border-color: #e9c46a; background: #fffaf0; font-weight: 600; }
+
+.approval-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.approval-btn { padding: 6px 14px; border: 1px solid transparent; border-radius: 6px; background: #fff; font-size: 13px; font-weight: 600; cursor: pointer; }
+.approval-btn[disabled] { opacity: .5; cursor: default; }
+.approval-btn-ok { background: #2e9e5b; color: #fff; }
+.approval-btn-no { border-color: #e6b3ae; color: #b3261e; }
+.approval-btn-ghost { padding-left: 4px; padding-right: 4px; background: none; color: #1f6fb2; font-weight: 500; }
+
+.approval-box { display: grid; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #d9dee5; }
+.approval-box[hidden], #approval-switch-fields[hidden] { display: none; }
+.approval-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; }
+.approval-row[hidden] { display: none; }
+.approval-row > label { width: 92px; color: #6b7380; }
+
+.approval-picker { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.approval-tags { display: contents; }
+.approval-tag { display: inline-flex; align-items: center; gap: 2px; padding: 2px 4px 2px 9px; border: 1px solid #cfe0f0; border-radius: 12px; background: #eef4fa; font-size: 12px; }
+.approval-tag-remove, .approval-chip-remove { display: inline-grid; place-items: center; padding: 0 2px; border: 0; background: none; color: #6b7380; cursor: pointer; }
+.approval-tag-remove svg, .approval-chip-remove svg { fill: none; stroke: currentColor; }
+.approval-chip-remove { padding: 3px 4px; margin: -3px -6px -3px -2px; box-shadow: none; }
+.approval-add { width: auto; font-size: 12px; color: #1f6fb2; }
+#approval-switch .info { margin-left: 6px; }
+
+/* Drag to reorder (picker tags and the "Change order" box) */
+.approval-tags .approval-tag, .approval-sortable .approval-tag { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.approval-tags .approval-tag, .approval-sortable .approval-tag { padding-left: 5px; }
+.approval-tags .approval-tag::before, .approval-sortable .approval-tag::before { content: ''; flex: none; width: 6px; height: 10px; margin-right: 3px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='10' fill='%236b7380'%3E%3Ccircle cx='1' cy='1' r='1'/%3E%3Ccircle cx='5' cy='1' r='1'/%3E%3Ccircle cx='1' cy='5' r='1'/%3E%3Ccircle cx='5' cy='5' r='1'/%3E%3Ccircle cx='1' cy='9' r='1'/%3E%3Ccircle cx='5' cy='9' r='1'/%3E%3C/svg%3E") no-repeat; }
+.approval-tags .approval-tag:focus-visible, .approval-sortable .approval-tag:focus-visible { outline: 2px solid #1f6fb2; outline-offset: 1px; }
+.approval-dragging { opacity: .6; outline: 1px dashed #1f6fb2; cursor: grabbing; }
+.approval-order { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.approval-sortable { display: contents; }
+.approval-sortable .approval-tag { padding-right: 9px; }
+.approval-tag-fixed { padding-right: 9px; border-color: #e3e6ea; background: #f2f3f5; color: #6b7380; }

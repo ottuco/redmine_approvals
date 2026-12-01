@@ -1,0 +1,10 @@
+<%# Inline "Add approver" box. Locals: issue, newcomers (who is not in the round yet). %>
+<%= form_tag add_issue_approvals_path(issue), remote: true, class: 'approval-box', hidden: true, data: { action: 'add' } do %>
+  <div class="approval-row">
+    <label for="approval_person_id"><%= l(:label_approvals_add_approver) %></label>
+    <%= select_tag 'person_id', options_for_select(newcomers.map { |u| [u.name, u.id] }), id: 'approval_person_id' %>
+  </div>
+  <div class="approval-row">
+    <button type="submit" class="approval-btn approval-btn-ok"><%= l(:label_approvals_confirm_add) %></button>
+  </div>
+<% end %>

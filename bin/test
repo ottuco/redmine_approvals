@@ -1,0 +1,120 @@
+#!/usr/bin/env bash
+# Runs the plugin's tests in Docker against a stock Redmine (nothing is installed on the host).
+#
+#   bin/test [6.1|7.0] [TEST=path] [SERVER=1] [SEED=e2e] [BOOT=1]
+#
+#   6.1 | 7.0  Redmine version (default 6.1): the release tarball from redmine.org, checksum-verified
+#   TEST=      run one test file (path inside test/, e.g. integration/approval_lock_test.rb)
+#   SERVER=1   no tests: load Redmine's fixtures into a development SQLite DB and serve
+#              http://localhost:3000 (admin / admin) for a look around
+#   SEED=e2e   with SERVER=1: also load the demo data of the end-to-end tests (test/e2e_seed.rb). Used by bin/e2e.
+#   BOOT=1     skip the tests, run only the production boot check
+#
+# A full run (no TEST=) ends with a production boot check: the app must boot in production, which
+# eager-loads all code before the plugin's after_initialize block (the tests never load in that order).
+#
+# Env for bin/e2e: DOCKER_NAME names the container, DOCKER_NETWORK joins a Docker network,
+# DOCKER_PUBLISH replaces the published port of SERVER=1 (default 127.0.0.1:3000:3000; "none" publishes nothing).
+set -euo pipefail
+
+VER="6.1"
+TEST="${TEST:-}"
+SERVER="${SERVER:-}"
+BOOT="${BOOT:-}"
+SEED="${SEED:-}"
+for arg in "$@"; do
+  case "${arg}" in
+    6.1|7.0) VER="${arg}" ;;
+    TEST=*) TEST="${arg#TEST=}" ;;
+    SERVER=*) SERVER="${arg#SERVER=}" ;;
+    BOOT=*) BOOT="${arg#BOOT=}" ;;
+    SEED=*) SEED="${arg#SEED=}" ;;
+    *) echo "usage: $0 [6.1|7.0] [TEST=path] [SERVER=1] [SEED=e2e] [BOOT=1]" >&2; exit 2 ;;
+  esac
+done
+
+case "${VER}" in
+  6.1) RELEASE=6.1.6 SHA=a09f0541e3ef5579de8be1c21fc9cabbd7625d77ec4dd2ddddc39ad9c2c5a483 RUBY=3.4 ;;
+  7.0) RELEASE=7.0.3 SHA=0b6b24c033341a9d7ad52cfcfa7b1bc913c191c7a604f740d863f16249dd3c15 RUBY=3.4 ;;
+esac
+
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+PORT_ARGS=()
+if [ -n "${SERVER}" ] && [ "${DOCKER_PUBLISH:-}" != "none" ]; then
+  PORT_ARGS=(-p "${DOCKER_PUBLISH:-127.0.0.1:3000:3000}")
+fi
+NAME_ARGS=()
+# the development server only answers to localhost names; the container's own name must be allowed too
+[ -n "${DOCKER_NAME:-}" ] && NAME_ARGS=(--name "${DOCKER_NAME}" -e "RAILS_DEVELOPMENT_HOSTS=${DOCKER_NAME}")
+[ -n "${DOCKER_NETWORK:-}" ] && NAME_ARGS+=(--network "${DOCKER_NETWORK}")
+
+docker run --rm -i \
+  ${NAME_ARGS[@]+"${NAME_ARGS[@]}"} \
+  ${PORT_ARGS[@]+"${PORT_ARGS[@]}"} \
+  -v "${REPO}:/plugin:ro" \
+  -v "redmine-approvals-bundle-${VER}:/bundle" \
+  -e "RELEASE=${RELEASE}" -e "SHA=${SHA}" -e "TEST=${TEST}" -e "SERVER=${SERVER}" -e "BOOT=${BOOT}" -e "SEED=${SEED}" \
+  -e BUNDLE_PATH=/bundle -e BUNDLE_JOBS=4 -e BUNDLE_SILENCE_ROOT_WARNING=1 \
+  "ruby:${RUBY}" bash -euo pipefail -s <<'INNER'
+mkdir /redmine && cd /redmine
+curl -fsSL -o /tmp/redmine.tar.gz "https://www.redmine.org/releases/redmine-${RELEASE}.tar.gz"
+echo "${SHA}  /tmp/redmine.tar.gz" | sha256sum -c --quiet
+tar xzf /tmp/redmine.tar.gz --strip-components=1
+mkdir -p plugins/approvals files log tmp
+tar -C /plugin --exclude=./.git --exclude=./e2e --exclude=./.github -cf - . | tar -C plugins/approvals -xf -
+
+cat > config/database.yml <<'YML'
+test:
+  adapter: sqlite3
+  database: db/test.sqlite3
+development:
+  adapter: sqlite3
+  database: db/development.sqlite3
+production:
+  adapter: sqlite3
+  database: db/production.sqlite3
+YML
+
+bundle install --quiet
+
+if [ -n "${SERVER}" ]; then
+  export RAILS_ENV=development
+  bin/rails db:create db:migrate redmine:plugins:migrate
+  bin/rails db:fixtures:load
+  if [ "${SEED}" = "e2e" ]; then
+    E2E_SEED=1 bin/rails runner "$(cat plugins/approvals/test/e2e_seed.rb)"
+  fi
+  exec bin/rails server -b 0.0.0.0 -p 3000
+fi
+
+export RAILS_ENV=test
+bin/rails db:create db:migrate redmine:plugins:migrate
+
+if [ -n "${TEST}" ]; then
+  [ -f "${TEST}" ] || TEST="plugins/approvals/test/${TEST}"
+  exec bin/rails test "${TEST}"
+fi
+
+status=0
+[ -n "${BOOT}" ] || bin/rails redmine:plugins:test NAME=approvals || status=$?
+
+# Production boot check: production eager-loads every class (plugin lib/ and app/ included) before
+# the plugin's after_initialize block runs, a load order the test environment never has.
+echo "=== production boot check ==="
+export RAILS_ENV=production SECRET_KEY_BASE=dummy
+# Start from nothing, as a new server would: the test run left a db/schema.rb that Rails 8.1 loads
+# into a new database, which then collides with the plugin's own migrations.
+rm -f db/schema.rb
+if { bin/rails db:create db:migrate && bin/rails redmine:plugins:migrate; } >/tmp/boot-setup.log 2>&1 &&
+   bin/rails runner '
+     abort "plugin patches missing" unless Issue < Approvals::IssuePatch && IssueQuery < Approvals::IssueQueryPatch
+     abort "job not loaded" unless defined?(ApprovalsMattermostJob)
+     puts :boot_ok'; then
+  :
+else
+  echo "production boot FAILED; setup log:"
+  cat /tmp/boot-setup.log
+  status=1
+fi
+exit "${status}"
+INNER

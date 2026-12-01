@@ -1,0 +1,28 @@
+<%# Approver tags with a "+ add" list. Locals: name (form field), selected (users, in order), options (all users). %>
+<span class="approval-picker" data-field="<%= name %>">
+  <%= hidden_field_tag name, '', id: nil %>
+  <span class="approval-tags">
+    <% selected.each do |user| %>
+      <span class="approval-tag" tabindex="0" title="<%= l(:text_approvals_order_hint) %>">
+        <%= hidden_field_tag name, user.id, id: nil %>
+        <span class="approval-tag-name"><%= user.name %></span>
+        <button type="button" class="approval-tag-remove" title="<%= l(:label_approvals_remove) %>"
+                aria-label="<%= l(:label_approvals_remove) %>"><%= sprite_icon('close', size: 12) %></button>
+      </span>
+    <% end %>
+  </span>
+  <select class="approval-add" aria-label="<%= l(:label_approvals_add) %>">
+    <option value=""><%= l(:label_approvals_add) %></option>
+    <% (options - selected).each do |user| %>
+      <option value="<%= user.id %>"><%= user.name %></option>
+    <% end %>
+  </select>
+  <template class="approval-tag-template">
+    <span class="approval-tag" tabindex="0" title="<%= l(:text_approvals_order_hint) %>">
+      <%= hidden_field_tag name, '', id: nil %>
+      <span class="approval-tag-name"></span>
+      <button type="button" class="approval-tag-remove" title="<%= l(:label_approvals_remove) %>"
+              aria-label="<%= l(:label_approvals_remove) %>"><%= sprite_icon('close', size: 12) %></button>
+    </span>
+  </template>
+</span>

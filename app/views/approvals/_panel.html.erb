@@ -1,0 +1,130 @@
+<%
+  flow = Approvals::Flow.new(issue, User.current)
+  round = flow.viewable? ? issue.approval_round : nil
+  error = local_assigns[:error]
+%>
+<% if flow.panel?(round) %>
+  <%
+    state = round&.state
+    setting = ApprovalProjectSetting.for(issue.project) || ApprovalProjectSetting.new
+    locked = setting.locked_statuses.map(&:name)
+    done, total = round ? round.progress : [0, 0]
+    # No round yet: most tickets never need one, so the box stays hidden and a plain "Ask for
+    # approval" link (moved into the ticket's top action row by approvals.js) opens it. A refused
+    # ask (error) keeps it open.
+    unasked = round.nil?
+  %>
+  <div id="approval-panel" class="approval-panel approval-state-<%= state || 'none' %>" data-issue-id="<%= issue.id %>"<% if unasked && !error %> hidden<% end %>>
+    <% if unasked %>
+      <template class="approval-ask-template">
+        <%= link_to sprite_icon('checked', l(:label_approvals_ask)), '#approval-panel',
+                    class: 'icon icon-approval-ask approval-ask-link', 'aria-controls': 'approval-panel' %>
+      </template>
+    <% end %>
+    <% if error %><div class="approval-error" role="alert"><%= error %></div><% end %>
+    <div class="approval-head">
+      <strong class="approval-title"><%= l(:label_approvals_title) %></strong>
+      <% case state %>
+      <% when 'pending' %>
+        <span class="approval-pill approval-pill-wait"><%= l(:label_approvals_waiting_on, name: Approvals::Flow.names_of(round.waiting_on_users)) %></span>
+        <span class="approval-count"><%= l(:label_approvals_count, done: done, total: total) %></span>
+      <% when 'approved' %>
+        <span class="approval-pill approval-pill-ok"><%= l(:label_approvals_approved) %></span>
+        <span class="approval-count"><%= l(:label_approvals_count, done: done, total: total) %>, <%= format_date(round.updated_at) %></span>
+      <% when 'rejected' %>
+        <% rejecter = round.approvers.detect { |a| a.state == 'rejected' } %>
+        <span class="approval-pill approval-pill-no"><%= l(:label_approvals_rejected_by, name: Approvals::Flow.name_of(rejecter&.user)) %></span>
+        <span class="approval-count"><%= l(:label_approvals_round, number: round.number) %></span>
+      <% when 'cancelled' %>
+        <span class="approval-pill"><%= l(:label_approvals_cancelled) %></span>
+      <% end %>
+    </div>
+
+    <% newcomers = flow.can_swap?(round) ? flow.newcomers(round) : [] %>
+    <% if state == 'approved' %>
+      <div class="approval-muted"><%= round.approvers.reject { |a| a.state == 'replaced' }.map { |a| Approvals::Flow.name_of(a.user) }.join(', ') %></div>
+    <% elsif round %>
+      <% if state == 'rejected' && rejecter&.reason.present? %>
+        <div class="approval-reason"><%= rejecter.reason %></div>
+      <% end %>
+      <%= render partial: 'approvals/chips', locals: { round: round, removable: flow.can_remove?(round) } %>
+      <div class="approval-buttons">
+        <% if flow.pending_row(round) %>
+          <button type="button" class="approval-btn approval-btn-ok" data-approval-open="approve"><%= l(:label_approvals_approve) %></button>
+          <button type="button" class="approval-btn approval-btn-no" data-approval-open="reject"><%= l(:label_approvals_reject) %></button>
+        <% end %>
+        <% if flow.can_swap?(round) %>
+          <button type="button" class="approval-btn approval-btn-ghost" data-approval-open="swap"><%= l(:label_approvals_swap) %></button>
+          <% if newcomers.any? %>
+            <button type="button" class="approval-btn approval-btn-ghost" data-approval-open="add"><%= l(:label_approvals_add_approver) %></button>
+          <% end %>
+        <% end %>
+        <% if flow.can_reorder?(round) %>
+          <button type="button" class="approval-btn approval-btn-ghost" data-approval-open="reorder"><%= l(:label_approvals_reorder) %></button>
+        <% end %>
+        <% if flow.can_cancel?(round) %>
+          <button type="button" class="approval-btn approval-btn-ghost" data-approval-open="cancel"><%= l(:label_approvals_cancel) %></button>
+        <% end %>
+      </div>
+      <% pending_row = flow.pending_row(round) %>
+      <% if pending_row %>
+        <%= render partial: 'approvals/approve_box', locals: { issue: issue, flow: flow, round: round, row: pending_row } %>
+        <%= form_tag reject_issue_approvals_path(issue), remote: true, class: 'approval-box', hidden: true, data: { action: 'reject' } do %>
+          <%= text_area_tag 'reason', nil, rows: 3, 'aria-label': l(:label_approvals_reason), data: { required: true } %>
+          <div class="approval-row">
+            <button type="submit" class="approval-btn approval-btn-no" disabled><%= l(:label_approvals_confirm_reject) %></button>
+            <span class="approval-hint"><%= l(:text_approvals_reason_needed) %></span>
+          </div>
+        <% end %>
+      <% end %>
+      <% if flow.can_swap?(round) %>
+        <%= render partial: 'approvals/swap_box', locals: { issue: issue, round: round, newcomers: newcomers } %>
+        <% if newcomers.any? %>
+          <%= render partial: 'approvals/add_box', locals: { issue: issue, newcomers: newcomers } %>
+        <% end %>
+      <% end %>
+      <% if flow.can_remove?(round) %>
+        <%= render partial: 'approvals/remove_box', locals: { issue: issue, round: round } %>
+      <% end %>
+      <% if flow.can_reorder?(round) %>
+        <%= render partial: 'approvals/order_box', locals: { issue: issue, round: round } %>
+      <% end %>
+      <% if flow.can_cancel?(round) %>
+        <%= form_tag cancel_issue_approvals_path(issue), remote: true, class: 'approval-box', hidden: true, data: { action: 'cancel' } do %>
+          <div class="approval-row">
+            <button type="submit" class="approval-btn approval-btn-no"><%= l(:label_approvals_confirm_cancel) %></button>
+            <span class="approval-hint"><%= l(:text_approvals_cancel) %></span>
+          </div>
+        <% end %>
+      <% end %>
+      <% if locked.any? && %w[pending rejected].include?(state) %>
+        <div class="approval-lock"><%= sprite_icon('lock', size: 14) %> <%= l(:label_approvals_locked, statuses: locked.join(', ')) %></div>
+      <% end %>
+    <% end %>
+
+    <% ask = flow.can_ask?(round) ? :ask : (flow.can_ask_again?(round) ? :ask_again : nil) %>
+    <% if ask %>
+      <%
+        options = flow.candidates
+        wanted = ask == :ask ? setting.default_approvers : round.approvers.reject { |a| a.state == 'replaced' }.filter_map(&:user)
+        url = ask == :ask ? issue_approvals_path(issue) : ask_again_issue_approvals_path(issue)
+      %>
+      <% unless unasked %>
+        <div class="approval-buttons">
+          <button type="button" class="approval-btn approval-btn-ok" data-approval-open="ask"><%= l(ask == :ask ? :label_approvals_ask : :label_approvals_ask_again) %></button>
+        </div>
+      <% end %>
+      <%= form_tag url, remote: true, class: 'approval-box', hidden: !unasked, data: { action: 'ask' } do %>
+        <div class="approval-row">
+          <label><%= l(:label_approvals_approvers) %></label>
+          <%= render partial: 'approvals/picker',
+                     locals: { name: 'approver_ids[]', options: options, selected: wanted.select { |u| options.include?(u) } } %>
+        </div>
+        <div class="approval-row">
+          <button type="submit" class="approval-btn approval-btn-ok"><%= l(:label_approvals_send) %></button>
+          <span class="approval-hint"><%= l(:text_approvals_auto) %><% if ask == :ask_again %> <%= l(:text_approvals_ask_again) %><% end %></span>
+        </div>
+      <% end %>
+    <% end %>
+  </div>
+<% end %>

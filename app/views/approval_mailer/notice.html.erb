@@ -1,0 +1,6 @@
+<p><strong><%= @headline %></strong></p>
+<p><%= l(:text_approvals_mail_by, name: @author.name) %></p>
+<% if @reason.present? %>
+<p><%= l(:label_approvals_reason) %>: <%= @reason %></p>
+<% end %>
+<p><%= link_to "#{@issue.tracker.name} ##{@issue.id}: #{@issue.subject}", @issue_url %></p>

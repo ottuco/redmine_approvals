@@ -1,0 +1,47 @@
+<% setting = ApprovalProjectSetting.for(@project) || ApprovalProjectSetting.new %>
+<%# The same people the ticket form offers, plus any saved default that no longer qualifies (so it can be removed). %>
+<% approver_options = (Approvals::Flow.candidates(@project) + setting.default_approvers).uniq.sort_by(&:name) %>
+<%# The approvers picker needs the plugin's script and styles (the hook loads them on ticket pages only). %>
+<% content_for :header_tags do %>
+  <%= stylesheet_link_tag 'approvals', plugin: 'approvals' %>
+  <%= javascript_include_tag 'approvals', plugin: 'approvals' %>
+<% end %>
+<%= form_tag project_approval_settings_path(@project), method: :patch, id: 'approval_settings_form' do %>
+  <div class="box tabular">
+    <p>
+      <label for="default_on"><%= l(:label_approvals_default_on) %></label>
+      <%= check_box_tag 'default_on', '1', setting.default_on %>
+    </p>
+    <p>
+      <label><%= l(:label_approvals_default_approvers) %></label>
+      <%= render partial: 'approvals/picker',
+                 locals: { name: 'default_approver_ids[]', selected: setting.default_approvers, options: approver_options } %>
+    </p>
+    <p>
+      <label><%= l(:label_approvals_mode) %></label>
+      <% ApprovalProjectSetting::MODES.each do |mode| %>
+        <label class="block">
+          <%= radio_button_tag 'approval_mode', mode, setting.approval_mode == mode %>
+          <%= l("label_approvals_mode_#{mode}") %>
+        </label>
+      <% end %>
+    </p>
+    <p>
+      <label><%= l(:label_approvals_locked_statuses) %></label>
+      <% IssueStatus.sorted.each do |status| %>
+        <label class="block">
+          <%= check_box_tag 'locked_status_ids[]', status.id, setting.locked_status_ids.include?(status.id), id: nil %>
+          <%= status.name %>
+        </label>
+      <% end %>
+      <%= hidden_field_tag 'locked_status_ids[]', '', id: nil %>
+    </p>
+    <p>
+      <label for="approved_status_id"><%= l(:label_approvals_approved_status) %></label>
+      <%= select_tag 'approved_status_id',
+                     options_from_collection_for_select(IssueStatus.sorted, :id, :name, setting.approved_status_id),
+                     include_blank: true %>
+    </p>
+  </div>
+  <%= submit_tag l(:button_save) %>
+<% end %>

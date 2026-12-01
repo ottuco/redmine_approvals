@@ -1,0 +1,17 @@
+<%# Inline swap box. Locals: issue, round, newcomers (who can come in). %>
+<%
+  pending = round.approvers.select { |a| a.state == 'pending' && a.user }
+%>
+<%= form_tag swap_issue_approvals_path(issue), remote: true, class: 'approval-box', hidden: true, data: { action: 'swap' } do %>
+  <div class="approval-row">
+    <label for="approval_old_id"><%= l(:label_approvals_swap_out) %></label>
+    <%= select_tag 'old_id', options_for_select(pending.map { |a| [a.user.name, a.user_id] }), id: 'approval_old_id' %>
+  </div>
+  <div class="approval-row">
+    <label for="approval_new_id"><%= l(:label_approvals_swap_in) %></label>
+    <%= select_tag 'new_id', options_for_select(newcomers.map { |u| [u.name, u.id] }), id: 'approval_new_id' %>
+  </div>
+  <div class="approval-row">
+    <button type="submit" class="approval-btn approval-btn-ok"><%= l(:label_approvals_confirm_swap) %></button>
+  </div>
+<% end %>

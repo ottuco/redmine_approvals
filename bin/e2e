@@ -1,0 +1,116 @@
+#!/usr/bin/env bash
+# Playwright end-to-end tests of the plugin, all in Docker (nothing is installed on the host).
+#
+#   bin/e2e [6.1|7.0] [GREP=pattern] [REPEAT=n] [KEEP=1]
+#
+#   6.1|7.0  stock Redmine (see bin/test) + this plugin, default theme
+#   GREP=    run only the tests whose title matches (Playwright --grep, e.g. GREP="3\\.")
+#   REPEAT=  run every test n times (stability check)
+#   APP_ONLY=1  start the seeded app, wait until it is ready and stop (no tests); use with KEEP=1
+#   KEEP=1   leave the seeded app running afterwards and publish it on http://127.0.0.1:3002, for a human or the
+#            demo (users sara, omar, lina, karim, nadia; password in README.md).
+#            Stop it with: docker rm -f redmine-approvals-e2e-keep
+#
+# How: bin/test (SERVER=1 SEED=e2e) serves the app with the demo data on a Docker network; this
+# script waits for /login, then runs Playwright (image mcr.microsoft.com/playwright, same version as
+# e2e/package.json) with e2e/ mounted. The HTML report is written to e2e/playwright-report. The exit code is
+# Playwright's. The app container is always removed, unless KEEP=1.
+set -euo pipefail
+
+VER="6.1"
+GREP="${GREP:-}"
+REPEAT="${REPEAT:-}"
+KEEP="${KEEP:-}"
+APP_ONLY="${APP_ONLY:-}"
+for arg in "$@"; do
+  case "${arg}" in
+    6.1|7.0) VER="${arg}" ;;
+    GREP=*) GREP="${arg#GREP=}" ;;
+    REPEAT=*) REPEAT="${arg#REPEAT=}" ;;
+    KEEP=*) KEEP="${arg#KEEP=}" ;;
+    APP_ONLY=*) APP_ONLY="${arg#APP_ONLY=}" ;;
+    *) echo "usage: $0 [6.1|7.0] [GREP=pattern] [REPEAT=n] [KEEP=1] [APP_ONLY=1]" >&2; exit 2 ;;
+  esac
+done
+
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+PWV="$(sed -n 's/.*"@playwright\/test": *"\([^"]*\)".*/\1/p' "${REPO}/e2e/package.json")"
+[ -n "${PWV}" ] || { echo "no @playwright/test version in e2e/package.json" >&2; exit 2; }
+
+if [ -n "${KEEP}" ]; then
+  NAME="redmine-approvals-e2e-keep"
+  PUBLISH="127.0.0.1:3002:3000"
+  docker rm -f "${NAME}" >/dev/null 2>&1 || true
+  docker network rm "${NAME}-net" >/dev/null 2>&1 || true
+else
+  NAME="redmine-approvals-e2e-${VER//./}-$$"
+  PUBLISH="none"
+fi
+NET="${NAME}-net"
+LOG="$(mktemp -t redmine-approvals-e2e-app.XXXXXX)"
+APP_PID=""
+
+cleanup() {
+  if [ -z "${KEEP}" ]; then
+    docker rm -f "${NAME}" >/dev/null 2>&1 || true
+    [ -n "${APP_PID}" ] && kill "${APP_PID}" >/dev/null 2>&1 || true
+    docker network rm "${NET}" >/dev/null 2>&1 || true
+    rm -f "${LOG}"
+  fi
+}
+trap cleanup EXIT
+
+START=$(date +%s)
+docker network create "${NET}" >/dev/null
+
+echo "=== starting Redmine ${VER} with the demo data (log: ${LOG}) ==="
+DOCKER_NAME="${NAME}" DOCKER_NETWORK="${NET}" DOCKER_PUBLISH="${PUBLISH}" \
+  nohup "${REPO}/bin/test" "${VER}" SERVER=1 SEED=e2e >"${LOG}" 2>&1 &
+APP_PID=$!
+
+# up to 15 minutes: gems, a 7.0 download, migrations, fixtures, seed, boot
+ready=""
+for _ in $(seq 1 450); do
+  if ! kill -0 "${APP_PID}" 2>/dev/null; then
+    echo "the app container stopped before it was ready; its log:" >&2
+    tail -60 "${LOG}" >&2
+    exit 1
+  fi
+  code="$(docker exec "${NAME}" curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/login 2>/dev/null || true)"
+  if [ "${code}" = "200" ]; then ready=1; break; fi
+  sleep 2
+done
+if [ -z "${ready}" ]; then
+  echo "the app did not answer 200 on /login in time; its log:" >&2
+  tail -60 "${LOG}" >&2
+  exit 1
+fi
+grep -h "e2e seed ok" "${LOG}" || true
+APP_UP=$(date +%s)
+if [ -n "${APP_ONLY}" ]; then
+  echo "=== app ready after $((APP_UP - START))s (APP_ONLY: no tests) ==="
+  [ -n "${KEEP}" ] && echo "=== demo app kept: http://127.0.0.1:3002 (stop: docker rm -f ${NAME}) ==="
+  exit 0
+fi
+echo "=== app ready after $((APP_UP - START))s; running Playwright ${PWV} ==="
+
+PW_ARGS=()
+[ -n "${GREP}" ] && PW_ARGS+=(--grep "${GREP}")
+[ -n "${REPEAT}" ] && PW_ARGS+=(--repeat-each "${REPEAT}")
+
+set +e
+docker run --rm --ipc=host --network "${NET}" \
+  -e "BASE_URL=http://${NAME}:3000" -e "HOST_UID=$(id -u)" -e "HOST_GID=$(id -g)" \
+  -v "${REPO}/e2e:/work" -v redmine-approvals-e2e-modules:/work/node_modules -v redmine-approvals-e2e-npm:/root/.npm \
+  -w /work "mcr.microsoft.com/playwright:v${PWV}-noble" \
+  bash -c 'npm ci --no-audit --no-fund --loglevel=error && npx playwright test "$@"; s=$?; chown -R "${HOST_UID}:${HOST_GID}" playwright-report test-results 2>/dev/null; exit $s' _ \
+  ${PW_ARGS[@]+"${PW_ARGS[@]}"}
+status=$?
+set -e
+
+END=$(date +%s)
+echo "=== Playwright exit ${status}; app start $((APP_UP - START))s, tests $((END - APP_UP))s; report: e2e/playwright-report/index.html ==="
+if [ -n "${KEEP}" ]; then
+  echo "=== demo app kept: http://127.0.0.1:3002 (stop: docker rm -f ${NAME}) ==="
+fi
+exit "${status}"

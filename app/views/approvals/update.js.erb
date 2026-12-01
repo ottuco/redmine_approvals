@@ -1,0 +1,34 @@
+(function () {
+  var panel = document.getElementById('approval-panel');
+  if (panel) {
+    panel.outerHTML = '<%= j render(partial: 'approvals/panel', locals: { issue: @issue, error: @error }) %>';
+  }
+  if (window.approvals) { window.approvals.placeAskLink(); }
+  // The edit form on the page still carries the switch as it was drawn; redraw it from the new state.
+  var sw = document.getElementById('approval-switch');
+  if (sw) {
+    sw.outerHTML = '<%= j render(partial: 'approvals/form_switch', locals: { issue: @issue }) %>';
+  }
+  var history = document.getElementById('history');
+  if (history) {
+    var shown = history.querySelector('.tabs a.selected'); // the tab the user is on
+    var shownId = shown ? shown.id : null;
+    <%# The tab links point at the ticket page (as on a page load), not at this approvals request. %>
+    history.innerHTML = '<%= j render_tabs(issue_history_tabs.map { |t| t.merge(url: issue_path(@issue, tab: t[:name])) }, issue_history_default_tab) %>';
+    // innerHTML does not run the inline script that core renders to pick the tab, and that script
+    // is what un-hides the tab content (and filters the journals): without it the Notes tab stays
+    // empty. Run the onclick of the tab the user was on (else the one rendered as selected), like a
+    // page load does (no address change: it has no href there).
+    var tab = (shownId && document.getElementById(shownId)) || history.querySelector('.tabs a.selected');
+    if (tab && tab.onclick) { tab.onclick.call({}); }
+    // core binds this to the tabs element, which was just replaced: remembers the last tab visited
+    if (window.jQuery) {
+      window.jQuery('#history .tabs').on('click', 'a', function (e) {
+        document.cookie = 'history_last_tab=' + window.jQuery(e.target).attr('id').replace('tab-', '') + '; SameSite=Lax';
+      });
+    }
+    ['setupWikiTableSortableHeader', 'setupCopyButtonsToPreElements', 'setupHoverTooltips'].forEach(function (name) {
+      if (typeof window[name] === 'function') { window[name](); }
+    });
+  }
+})();

@@ -1,0 +1,23 @@
+<%# "Change order" box: decided people fixed on top, the people still waiting draggable. Locals: issue, round. %>
+<% rows = round.approvers.reject { |a| a.state == 'replaced' } %>
+<%= form_tag reorder_issue_approvals_path(issue), remote: true, class: 'approval-box', hidden: true, data: { action: 'reorder' } do %>
+  <div class="approval-row">
+    <span class="approval-order">
+      <% rows.reject { |a| a.state == 'pending' }.each do |row| %>
+        <span class="approval-tag approval-tag-fixed"><%= Approvals::Flow.name_of(row.user) %></span>
+      <% end %>
+      <span class="approval-sortable">
+        <% rows.select { |a| a.state == 'pending' }.each do |row| %>
+          <span class="approval-tag" tabindex="0" title="<%= l(:text_approvals_order_hint) %>">
+            <%= hidden_field_tag 'order[]', row.user_id, id: nil %>
+            <span class="approval-tag-name"><%= Approvals::Flow.name_of(row.user) %></span>
+          </span>
+        <% end %>
+      </span>
+    </span>
+  </div>
+  <div class="approval-row">
+    <button type="submit" class="approval-btn approval-btn-ok"><%= l(:label_approvals_confirm_reorder) %></button>
+    <span class="approval-hint"><%= l(:text_approvals_reorder) %></span>
+  </div>
+<% end %>
